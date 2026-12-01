@@ -10,6 +10,7 @@
     header { background: #075e54; color: #fff; padding: 14px; text-align: center; font-weight: bold; font-size: 18px; }
     #messages { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
     .msg { background: #fff; padding: 10px 14px; border-radius: 10px; max-width: 80%; word-break: break-word; box-shadow: 0 1px 2px rgba(0,0,0,0.15); }
+    .err { background: #ffebee; color: #c62828; padding: 10px; border-radius: 8px; font-size: 13px; border: 1px solid #ef9a9a; }
     .msg-head { font-size: 12px; color: #555; margin-bottom: 4px; font-weight: bold; }
     .msg-time { font-weight: normal; font-size: 10px; margin-left: 6px; color: #888; }
     #form { display: flex; gap: 6px; padding: 10px; background: #f0f0f0; border-top: 1px solid #ccc; }
@@ -34,8 +35,8 @@
 
     const firebaseConfig = {
       apiKey: "AIzaSyBhSIjUl8dyNq_n4mrg4VelEwyiSzPzHJE",
-      authDomain: "://firebaseapp.com",
-      databaseURL: "https://firebaseio.com",
+      authDomain: "mynewchat-a911a.firebaseapp.com",
+      databaseURL: "https://mynewchat-a911a-default-rtdb.firebaseio.com",
       projectId: "mynewchat-a911a",
       storageBucket: "mynewchat-a911a.firebasestorage.app",
       messagingSenderId: "348713194954",
@@ -51,9 +52,16 @@
     const nameInput = document.getElementById("name");
     const textInput = document.getElementById("text");
 
+    function showError(msg) {
+      const div = document.createElement("div");
+      div.className = "err";
+      div.textContent = "エラー: " + msg;
+      messagesDiv.appendChild(div);
+    }
+
     nameInput.value = localStorage.getItem("chat_name") || "";
 
-    form.addEventListener("submit", (e) => {
+    form.addEventListener("submit", async (e) => {
       e.preventDefault();
       const name = nameInput.value.trim();
       const text = textInput.value.trim();
@@ -61,8 +69,12 @@
       localStorage.setItem("chat_name", name);
       const now = new Date();
       const time = now.getHours().toString().padStart(2, "0") + ":" + now.getMinutes().toString().padStart(2, "0");
-      push(chatRef, { name, text, time });
-      textInput.value = "";
+      try {
+        await push(chatRef, { name, text, time });
+        textInput.value = "";
+      } catch (err) {
+        showError(err.message);
+      }
     });
 
     onChildAdded(chatRef, (snapshot) => {
@@ -82,6 +94,8 @@
       div.appendChild(body);
       messagesDiv.appendChild(div);
       messagesDiv.scrollTop = messagesDiv.scrollHeight;
+    }, (err) => {
+      showError(err.message);
     });
   </script>
 </body>
