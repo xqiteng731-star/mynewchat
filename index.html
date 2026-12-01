@@ -1,11 +1,88 @@
 <!DOCTYPE html>
-<html>
+<html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <title>チャットテスト</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>チャットルーム</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: sans-serif; background: #e5ddd5; display: flex; flex-direction: column; height: 100dvh; }
+    header { background: #075e54; color: #fff; padding: 14px; text-align: center; font-weight: bold; font-size: 18px; }
+    #messages { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .msg { background: #fff; padding: 10px 14px; border-radius: 10px; max-width: 80%; word-break: break-word; box-shadow: 0 1px 2px rgba(0,0,0,0.15); }
+    .msg-head { font-size: 12px; color: #555; margin-bottom: 4px; font-weight: bold; }
+    .msg-time { font-weight: normal; font-size: 10px; margin-left: 6px; color: #888; }
+    #form { display: flex; gap: 6px; padding: 10px; background: #f0f0f0; border-top: 1px solid #ccc; }
+    input { padding: 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 16px; }
+    #name { width: 95px; }
+    #text { flex: 1; min-width: 0; }
+    button { background: #128c7e; color: #fff; border: none; padding: 0 16px; border-radius: 6px; font-weight: bold; font-size: 15px; cursor: pointer; }
+  </style>
 </head>
 <body>
-  <h1>チャットの準備中！</h1>
-  <p>この画面が見えたら成功です。</p>
+  <header>チャットルーム</header>
+  <div id="messages"></div>
+  <form id="form">
+    <input type="text" id="name" placeholder="名前" required>
+    <input type="text" id="text" placeholder="メッセージを入力..." autocomplete="off" required>
+    <button type="submit">送信</button>
+  </form>
+
+  <script type="module">
+    import { initializeApp } from "https://gstatic.com";
+    import { getDatabase, ref, push, onChildAdded } from "https://gstatic.com";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBhSIjUl8dyNq_n4mrg4VelEwyiSzPzHJE",
+      authDomain: "://firebaseapp.com",
+      databaseURL: "https://firebaseio.com",
+      projectId: "mynewchat-a911a",
+      storageBucket: "mynewchat-a911a.firebasestorage.app",
+      messagingSenderId: "348713194954",
+      appId: "1:348713194954:web:7af7cb76ec3a1476f36b33"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const chatRef = ref(db, "messages");
+
+    const messagesDiv = document.getElementById("messages");
+    const form = document.getElementById("form");
+    const nameInput = document.getElementById("name");
+    const textInput = document.getElementById("text");
+
+    nameInput.value = localStorage.getItem("chat_name") || "";
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = nameInput.value.trim();
+      const text = textInput.value.trim();
+      if (!name || !text) return;
+      localStorage.setItem("chat_name", name);
+      const now = new Date();
+      const time = now.getHours().toString().padStart(2, "0") + ":" + now.getMinutes().toString().padStart(2, "0");
+      push(chatRef, { name, text, time });
+      textInput.value = "";
+    });
+
+    onChildAdded(chatRef, (snapshot) => {
+      const data = snapshot.val();
+      const div = document.createElement("div");
+      div.className = "msg";
+      const head = document.createElement("div");
+      head.className = "msg-head";
+      head.textContent = data.name;
+      const timeSpan = document.createElement("span");
+      timeSpan.className = "msg-time";
+      timeSpan.textContent = data.time || "";
+      head.appendChild(timeSpan);
+      const body = document.createElement("div");
+      body.textContent = data.text;
+      div.appendChild(head);
+      div.appendChild(body);
+      messagesDiv.appendChild(div);
+      messagesDiv.scrollTop = messagesDiv.scrollHeight;
+    });
+  </script>
 </body>
 </html>
